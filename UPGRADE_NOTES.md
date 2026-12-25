@@ -1,0 +1,4 @@
+# Upgrade notes
+Preserves the existing Vercel adapter, Node 22, DATABASE_URL, Supabase schema and environment variable names. The activity table is created automatically; no existing tables are dropped. Use the existing Supabase session pooler URL. Do not commit .env. Configure real tables in Table Management before booking.
+
+Added customer directory derived from historical bookings/orders/waitlist, search, history, CSV export, daily/monthly booking and completed-order-value analytics, and successful tool/staff activity. Activity is not a full call log. Customer CSV contains personal data; restrict access. Existing shared staff password remains in use. Individual staff accounts, table combining, automated notifications, full call transcripts/handover, holiday policies, backup automation and payment verification are not implemented. Live PostgreSQL/Vercel and browser tests remain pending. Rotate any previously exposed password.

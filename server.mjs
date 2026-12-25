@@ -66,15 +66,18 @@ export async function createApp(overrides={}){
     if(req.method!=='POST')throw new D.Problem(405,'Use POST.');
     if(!tool(req))throw new D.Problem(401,'Invalid tool key.');
     const action=path.split('/').at(-1);if(!Object.hasOwn(sarvam,action))throw new D.Problem(404,'Tool not found.');
-    const b=await body(req),value=await db.tx(d=>sarvam[action](d,b));
+    const b=await body(req),value=await db.tx(async d=>{const v=await sarvam[action](d,b);await D.audit(d,"sarvam",action,"success");return v;});
     return send(res,200,{ok:true,...value});
    }
    if(path.startsWith('/api/staff/')){
     if(!staff(req))throw new D.Problem(401,'Staff sign-in required.');
+    if(req.method==='GET'&&path==='/api/staff/customers')return send(res,200,{ok:true,customers:await db.tx(D.customerDirectory)});
+    if(req.method==='GET'&&path==='/api/staff/reports')return send(res,200,{ok:true,...await db.tx(d=>D.report(d,url.searchParams.get('date')||D.ist().date))});
+    if(req.method==='GET'&&path==='/api/staff/activity')return send(res,200,{ok:true,activity:await db.tx(d=>d.all('SELECT * FROM activity_log ORDER BY created_at DESC LIMIT 200'))});
     if(req.method==='GET'&&path==='/api/staff/dashboard'){
       const value=await db.tx(d=>D.dashboard(d,url.searchParams.get('date')||undefined));return send(res,200,{ok:true,...value});
     }
-    if(req.method==='POST'&&Object.hasOwn(staffActions,path)){const b=await body(req);const value=await db.tx(d=>staffActions[path](d,b));return send(res,200,{ok:true,...value});}
+    if(req.method==='POST'&&Object.hasOwn(staffActions,path)){const b=await body(req);const value=await db.tx(async d=>{const v=await staffActions[path](d,b);await D.audit(d,"staff",path.split("/").at(-1),"success");return v;});return send(res,200,{ok:true,...value});}
    }
    send(res,404,{ok:false,error:'Not found'});
   }catch(e){if(e instanceof D.Problem)return send(res,e.status,{ok:false,error:e.message,...e.details});console.error('Request failed:',e.message);return send(res,500,{ok:false,error:'Temporary server error. Contact staff; do not confirm a booking or order.'});}

@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export const schema = `
+CREATE TABLE IF NOT EXISTS activity_log (id TEXT PRIMARY KEY, source TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, opening TEXT NOT NULL, closing TEXT NOT NULL, duration INTEGER NOT NULL, outlet TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cafe_tables (id TEXT PRIMARY KEY, label TEXT NOT NULL UNIQUE, capacity INTEGER NOT NULL CHECK(capacity BETWEEN 1 AND 100), active INTEGER NOT NULL CHECK(active IN (0,1)));
 CREATE TABLE IF NOT EXISTS reservations (id TEXT PRIMARY KEY, table_id TEXT NOT NULL REFERENCES cafe_tables(id), name TEXT NOT NULL, phone TEXT NOT NULL, guests INTEGER NOT NULL, start_at TEXT NOT NULL, end_at TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('reserved','seated','completed','cancelled')), source TEXT NOT NULL, request_id TEXT UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);

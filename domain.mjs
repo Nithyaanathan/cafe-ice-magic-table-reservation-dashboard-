@@ -195,3 +195,21 @@ export async function updateWaitlist(d,b){
  }
  fail('Unknown waitlist action.');
 }
+
+export async function customerDirectory(d){
+ const map=new Map();
+ for(const [kind,sql] of [['reservations','SELECT id,name,phone,status,source,start_at,created_at FROM reservations'],['orders','SELECT id,name,phone,status,source,total_paise,created_at FROM orders'],['waitlist','SELECT id,name,phone,status,source,created_at FROM waitlist']]){
+ for(const r of await d.all(sql)){
+ const key=r.phone.replace(/^\+91(?=\d{10}$)/,'').replace(/^91(?=\d{10}$)/,'');
+ if(!map.has(key))map.set(key,{phone:key,name:r.name,last_activity:r.created_at,reservations:[],orders:[],waitlist:[]});
+ const c=map.get(key);if(r.created_at>c.last_activity){c.last_activity=r.created_at;c.name=r.name;}c[kind].push(r);
+ }}
+ return [...map.values()].map(c=>({...c,visits:c.reservations.filter(r=>r.status==='completed').length,last_visit:c.reservations.filter(r=>r.status==='completed').map(r=>r.start_at).sort().at(-1)||null})).sort((a,b)=>b.last_activity.localeCompare(a.last_activity));
+}
+export async function report(d,date){
+ if(!dateRe.test(date))fail('Invalid date.');
+ const month=date.slice(0,7),r=await d.all('SELECT * FROM reservations'),o=await d.all('SELECT * FROM orders');
+ const summarize=(prefix)=>{const bookings=r.filter(x=>ist(new Date(x.start_at)).date.startsWith(prefix)),orders=o.filter(x=>ist(new Date(x.created_at)).date.startsWith(prefix));const hours={};for(const b of bookings.filter(x=>x.status!=='cancelled')){const h=ist(new Date(b.start_at)).time.slice(0,2);hours[h]=(hours[h]||0)+1;}return {bookings:bookings.length,cancelled:bookings.filter(x=>x.status==='cancelled').length,completed:bookings.filter(x=>x.status==='completed').length,completed_order_value:orders.filter(x=>x.status==='completed').reduce((a,x)=>a+x.total_paise,0),hours};};
+ return {daily:summarize(date),monthly:summarize(month)};
+}
+export async function audit(d,source,action,outcome){await d.run('INSERT INTO activity_log VALUES(?,?,?,?,?)',[id(),source,action,outcome,now()]);}

@@ -1,3 +1,7 @@
+## Table Management update
+
+Open **Table Management** in the sidebar (also available under Outlet setup). Add actual table labels and capacities, or bulk import. Production starts without sample tables. Use Edit to disable a table safely; existing active reservations must be resolved first. No database migration or new environment variables are required.
+
 # Café Ice Magic — outlet operations dashboard
 **UPORA | Single-outlet MVP | Local demo + Sarvam API-ready backend | v0.2**
 
