@@ -100,3 +100,18 @@ test('serves staff dashboard HTML and JS over the actual HTTP entry point',async
  const html=await fetch(base+'/');assert.equal(html.status,200);assert.match(await html.text(),/Waitlist/);
  const script=await fetch(base+'/app.js');assert.equal(script.status,200);assert.match(await script.text(),/availabilityModal/);
 });
+test('Sarvam string booleans normalize explicitly, never by truthiness',async()=>{
+ const b={date:future,time:'17:00',guests:'4',duration_minutes:'15',name:'SARVAM TEXT TEST',phone:'0000000000',request_id:'sarvam-text-boolean'};
+ for(const confirmed of ['false','yes','1','TRUE',1,{},[],null]){
+   const denied=await call('/api/sarvam/create_booking',{...b,confirmed},sarvam);
+   assert.equal(denied.status,400,JSON.stringify(confirmed));
+ }
+ const r=await call('/api/sarvam/create_booking',{...b,confirmed:'true'},sarvam);
+ assert.equal(r.status,200);assert.equal(r.body.status,'reserved');assert.ok(r.body.booking_id);
+ const again=await call('/api/sarvam/create_booking',{...b,confirmed:'true'},sarvam);
+ assert.equal(again.body.booking_id,r.body.booking_id);
+ const dash=await call('/api/staff/dashboard?date='+future);assert.equal(dash.body.bookings.filter(x=>x.request_id===b.request_id).length,1);
+ const denied=await call('/api/sarvam/cancel_booking',{booking_id:r.body.booking_id,phone:b.phone,confirmed:'false'},sarvam);assert.equal(denied.status,400);
+ const cancel=await call('/api/sarvam/cancel_booking',{booking_id:r.body.booking_id,phone:b.phone,confirmed:'true'},sarvam);assert.equal(cancel.status,200);
+ const staffDenied=await call('/api/staff/book',{...b,request_id:'staff-str-test',confirmed:'true'});assert.equal(staffDenied.status,400);
+});

@@ -66,7 +66,15 @@ export async function createApp(overrides={}){
     if(req.method!=='POST')throw new D.Problem(405,'Use POST.');
     if(!tool(req))throw new D.Problem(401,'Invalid tool key.');
     const action=path.split('/').at(-1);if(!Object.hasOwn(sarvam,action))throw new D.Problem(404,'Tool not found.');
-    const b=await body(req),value=await db.tx(async d=>{const v=await sarvam[action](d,b);await D.audit(d,"sarvam",action,"success");return v;});
+    const b=await body(req);
+    // Sarvam's dynamic HTTP body fields can serialize Boolean inputs as strings.
+    // Normalize only the two exact Boolean literals, after authenticating the tool.
+    // The domain layer still requires literal true for consent/confirmation.
+    for(const key of ['confirmed','contact_consent','flexible']){
+      if(b[key]==='true')b[key]=true;
+      else if(b[key]==='false')b[key]=false;
+    }
+    const value=await db.tx(async d=>{const v=await sarvam[action](d,b);await D.audit(d,"sarvam",action,"success");return v;});
     return send(res,200,{ok:true,...value});
    }
    if(path.startsWith('/api/staff/')){
